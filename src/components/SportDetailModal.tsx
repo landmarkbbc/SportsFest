@@ -46,7 +46,12 @@ import {
 import { BracketView } from './BracketView';
 import { ChampionDecisionCard } from './ChampionDecisionCard';
 import { MassGameView } from './MassGameView';
-import { ChurchMarker, PlayerNameWithChurch, SlotBadge } from './PlayerMarkers';
+import {
+  ChurchMarker,
+  PlayerNameWithChurch,
+  PlayerStatusDot,
+  SlotBadge,
+} from './PlayerMarkers';
 import { SportIcon } from './SportIcons';
 import { BalanceBadge } from './TeamBadge';
 import { ToastAction } from './Toast';
@@ -117,6 +122,7 @@ function PlayerListRow({
       >
         <div className="flex items-center flex-wrap gap-x-1.5 gap-y-1 min-w-0 flex-1">
           <PlayerNameWithChurch
+            playerId={player.id}
             name={player.name}
             church={player.church}
             className="text-sm font-medium text-fg leading-snug break-words"
@@ -169,6 +175,7 @@ function PairListRow({
               className="w-full text-left flex items-center flex-wrap gap-x-1.5 gap-y-1 px-1.5 -mx-1.5 py-0.5 rounded-lg hover:bg-nested transition-colors duration-150 disabled:opacity-75"
             >
               <PlayerNameWithChurch
+                playerId={member.playerId}
                 name={livePlayer?.name ?? member.name}
                 church={livePlayer?.church}
                 className={`text-sm font-medium leading-snug break-words ${
@@ -764,6 +771,7 @@ export function SportDetailView({
                           aria-hidden="true"
                         />
                         <span className="truncate">{champName}</span>
+                        {champId && <PlayerStatusDot playerId={champId} />}
                         <ChurchMarker church={champChurch} />
                       </span>
                     ) : (
@@ -990,6 +998,7 @@ export function SportDetailView({
                           >
                             <div className="flex items-center flex-wrap gap-x-1.5 gap-y-1 min-w-0 flex-1">
                               <PlayerNameWithChurch
+                                playerId={u.playerId}
                                 name={livePlayer?.name ?? u.name}
                                 church={livePlayer?.church}
                                 className="text-sm font-medium text-fg-muted leading-snug break-words"
@@ -1055,6 +1064,7 @@ export function SportDetailView({
                           >
                             <div className="flex items-center flex-wrap gap-x-1.5 gap-y-1 min-w-0 flex-1">
                               <PlayerNameWithChurch
+                                playerId={u.playerId}
                                 name={livePlayer?.name ?? u.name}
                                 church={livePlayer?.church}
                                 className="text-sm font-medium text-fg-muted leading-snug break-words"
@@ -1254,6 +1264,7 @@ export function SportDetailView({
                                   }
                                 />
                                 <PlayerNameWithChurch
+                                  playerId={player.id}
                                   name={player.name}
                                   church={player.church}
                                   className="text-sm font-medium text-fg leading-snug break-words"
@@ -1307,6 +1318,7 @@ export function SportDetailView({
                   className="text-[16px] font-semibold text-fg break-words"
                 >
                   <PlayerNameWithChurch
+                    playerId={actionTarget.player.id}
                     name={actionTarget.player.name}
                     church={actionTarget.player.church}
                   />{' '}
@@ -1455,6 +1467,7 @@ export function SportDetailView({
                     aria-hidden="true"
                   />
                   <PlayerNameWithChurch
+                    playerId={noSportsTarget.id}
                     name={noSportsTarget.name}
                     church={noSportsTarget.church}
                   />

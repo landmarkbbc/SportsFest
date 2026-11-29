@@ -68,6 +68,7 @@ import {
   planSingleAssignment,
 } from './utils/balance';
 import { useBracketsAndScoreboard } from './hooks/useScoreboard';
+import { PlayerStatusProvider, usePlayerStatuses } from './hooks/usePlayerStatus';
 import { PlayersTab } from './components/PlayersTab';
 import { ScoreboardTab } from './components/ScoreboardTab';
 import { TeamsTab } from './components/TeamsTab';
@@ -403,6 +404,13 @@ export default function App() {
   const lockedGameIds = useMemo(
     () => getLockedGameIds(bracketsByGameId, pairsByGameId),
     [bracketsByGameId, pairsByGameId]
+  );
+
+  const playerStatuses = usePlayerStatuses(
+    players,
+    games,
+    bracketsByGameId,
+    pairsByGameId
   );
 
   // Keep activeSport synchronized if games update
@@ -749,7 +757,8 @@ export default function App() {
   const roleLabel = role === 'admin' ? 'Admin' : role === 'scorer' ? 'Scorer' : 'Viewer';
 
   return (
-    <div className="min-h-screen bg-page text-fg flex flex-col lg:flex-row">
+    <PlayerStatusProvider value={playerStatuses}>
+      <div className="min-h-screen bg-page text-fg flex flex-col lg:flex-row">
       {/* Desktop Left Sidebar (>= 1024px) */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-surface border-r border-edge">
         <div className="px-6 py-5 border-b border-edge">
@@ -1112,5 +1121,6 @@ export default function App() {
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
+    </PlayerStatusProvider>
   );
 }

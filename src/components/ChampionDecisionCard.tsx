@@ -147,6 +147,7 @@ export function ChampionDecisionCard({
           aria-hidden="true"
         />
         <PlayerNameWithChurch
+          playerId={slot.playerId}
           name={slot.name}
           church={slot.playerId ? playerById.get(slot.playerId)?.church : undefined}
           className="text-sm font-medium text-fg break-words"
@@ -308,6 +309,7 @@ export function ChampionDecisionCard({
                       aria-hidden="true"
                     />
                     <PlayerNameWithChurch
+                      playerId={slot.playerId}
                       name={slot.name}
                       church={
                         slot.playerId ? playerById.get(slot.playerId)?.church : undefined
@@ -378,6 +380,7 @@ export function ChampionDecisionCard({
             </p>
             <p className="text-sm font-semibold text-fg break-words">
               <PlayerNameWithChurch
+                playerId={finalWinnerSlot.playerId}
                 name={finalWinnerSlot.name}
                 church={
                   finalWinnerSlot.playerId

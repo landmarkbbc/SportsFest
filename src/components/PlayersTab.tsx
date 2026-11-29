@@ -9,7 +9,7 @@ import {
   TeamId,
 } from '../types/models';
 import { getEffectiveLevel, getRegularEntries } from '../utils/balance';
-import { ChurchMarker } from './PlayerMarkers';
+import { ChurchMarker, PlayerStatusDot, PlayerStatusKey } from './PlayerMarkers';
 import { SportIcon } from './SportIcons';
 import { TeamIndicator } from './TeamBadge';
 
@@ -104,6 +104,7 @@ export function PlayersTab({
 
   return (
     <div className="space-y-4">
+      <PlayerStatusKey />
       {/* Summary Row */}
       <div className="grid grid-cols-4 gap-2 sm:gap-3">
         <div className="bg-surface border border-edge rounded-xl p-3">
@@ -342,6 +343,7 @@ export function PlayersTab({
                   <div className="min-w-0">
                     <h3 className="text-sm font-semibold text-fg flex items-center gap-1.5 min-w-0">
                       <span className="truncate">{player.name}</span>
+                      <PlayerStatusDot playerId={player.id} />
                       <ChurchMarker church={player.church} />
                     </h3>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">

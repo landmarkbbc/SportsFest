@@ -1,6 +1,17 @@
 import { EntrySlot } from '../types/models';
+import { PlayerActivityStatus, usePlayerStatus } from '../hooks/usePlayerStatus';
 
 export const MARKER_SIZE = 14;
+export const STATUS_DOT_SIZE = 8;
+
+const STATUS_META: Record<
+  Exclude<PlayerActivityStatus, 'none'>,
+  { color: string; label: string; ring?: boolean }
+> = {
+  active: { color: '#22C55E', label: 'Active - playing an official game' },
+  waiting: { color: '#F59E0B', label: 'Waiting for a bracket' },
+  idle: { color: '#F8FAFC', label: 'Idle - main game finished', ring: true },
+};
 
 const CHURCH_HUES: ReadonlyArray<{ bg: string; color: string }> = [
   { bg: 'rgba(56, 189, 248, 0.22)', color: '#7DD3FC' },
@@ -18,6 +29,65 @@ function hashChurchIndex(church: string): number {
     hash = (hash * 31 + normalized.charCodeAt(i)) | 0;
   }
   return Math.abs(hash) % CHURCH_HUES.length;
+}
+
+export function PlayerStatusDot({
+  playerId,
+  status: explicitStatus,
+}: {
+  playerId?: string | null;
+  status?: PlayerActivityStatus;
+}) {
+  const ctxStatus = usePlayerStatus(playerId);
+  const status = explicitStatus ?? ctxStatus;
+  if (status === 'none') return null;
+  const meta = STATUS_META[status];
+
+  return (
+    <span
+      role="img"
+      title={meta.label}
+      aria-label={meta.label}
+      style={{
+        width: STATUS_DOT_SIZE,
+        height: STATUS_DOT_SIZE,
+        backgroundColor: meta.color,
+        ...(meta.ring ? { boxShadow: '0 0 0 1px rgba(148, 163, 184, 0.45)' } : {}),
+      }}
+      className="rounded-full inline-block shrink-0 select-none"
+    />
+  );
+}
+
+export function PlayerStatusKey() {
+  const items: Array<{ status: Exclude<PlayerActivityStatus, 'none'>; text: string }> = [
+    { status: 'active', text: 'Active' },
+    { status: 'waiting', text: 'Waiting' },
+    { status: 'idle', text: 'Idle' },
+  ];
+
+  return (
+    <div className="flex items-center gap-3 flex-wrap text-[11px] text-fg-muted leading-none">
+      {items.map(({ status, text }) => {
+        const meta = STATUS_META[status];
+        return (
+          <span key={status} className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              style={{
+                width: STATUS_DOT_SIZE,
+                height: STATUS_DOT_SIZE,
+                backgroundColor: meta.color,
+                ...(meta.ring ? { boxShadow: '0 0 0 1px rgba(148, 163, 184, 0.45)' } : {}),
+              }}
+              className="rounded-full inline-block shrink-0"
+            />
+            <span>{text}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
 }
 
 export function ChurchMarker({ church }: { church?: string | null }) {
@@ -62,14 +132,18 @@ export function SlotBadge({ slot }: { slot: EntrySlot | undefined }) {
 export function PlayerNameWithChurch({
   name,
   church,
+  playerId,
   className,
 }: {
   name: string;
   church?: string | null;
+  playerId?: string | null;
   className?: string;
 }) {
+  const status = usePlayerStatus(playerId);
   const trimmedChurch = (church ?? '').trim();
-  if (!trimmedChurch) {
+  const hasDot = status !== 'none';
+  if (!hasDot && !trimmedChurch) {
     return className ? <span className={className}>{name}</span> : <>{name}</>;
   }
 
@@ -83,7 +157,8 @@ export function PlayerNameWithChurch({
       {head ? `${head} ` : null}
       <span className="inline-flex items-center gap-1 whitespace-nowrap">
         <span>{tail}</span>
-        <ChurchMarker church={trimmedChurch} />
+        {hasDot && <PlayerStatusDot status={status} />}
+        {trimmedChurch && <ChurchMarker church={trimmedChurch} />}
       </span>
     </span>
   );

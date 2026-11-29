@@ -56,7 +56,7 @@ import {
 import { hasPairsRosterChanged } from '../utils/pairs';
 import { CreateBracketModal } from './CreateBracketModal';
 import { MakePairsModal } from './MakePairsModal';
-import { ChurchMarker, PlayerNameWithChurch } from './PlayerMarkers';
+import { ChurchMarker, PlayerNameWithChurch, PlayerStatusDot } from './PlayerMarkers';
 
 interface BracketViewProps {
   game: Game;
@@ -137,6 +137,7 @@ function formatBackupTime(timestamp: number): string {
 function MatchSlotRow({
   slot,
   church,
+  showPlayerDot = false,
   showLevel,
   isWinner,
   isLoser,
@@ -146,6 +147,7 @@ function MatchSlotRow({
 }: {
   slot: BracketSlotSnapshot | null;
   church?: string | null;
+  showPlayerDot?: boolean;
   showLevel: boolean;
   isWinner: boolean;
   isLoser: boolean;
@@ -193,6 +195,7 @@ function MatchSlotRow({
           aria-label={slot.team === 'blue' ? 'Blue team' : 'Red team'}
         />
         <PlayerNameWithChurch
+          playerId={showPlayerDot ? slot.playerId : undefined}
           name={slot.name}
           church={church}
           className="text-sm font-medium text-fg break-words leading-snug"
@@ -336,6 +339,7 @@ function MatchCard({
         <MatchSlotRow
           slot={firstSlot}
           church={showChurch && firstSlot ? playerById.get(firstSlot.playerId)?.church : undefined}
+          showPlayerDot={showChurch}
           showLevel={showLevel}
           isWinner={match.winner === firstSide}
           isLoser={match.winner !== null && !isDrawWinner && match.winner !== firstSide}
@@ -350,6 +354,7 @@ function MatchCard({
         <MatchSlotRow
           slot={secondSlot}
           church={showChurch && secondSlot ? playerById.get(secondSlot.playerId)?.church : undefined}
+          showPlayerDot={showChurch}
           showLevel={showLevel}
           isWinner={match.winner === secondSide}
           isLoser={match.winner !== null && !isDrawWinner && match.winner !== secondSide}
@@ -914,6 +919,7 @@ export function BracketView({
                             <span key={m.playerId} className="inline-flex items-center gap-1">
                               {idx > 0 && <span className="text-fg-muted">&amp;</span>}
                               <PlayerNameWithChurch
+                                playerId={m.playerId}
                                 name={liveMember?.name ?? m.name}
                                 church={liveMember?.church}
                                 className={
@@ -950,6 +956,7 @@ export function BracketView({
                         <span key={u.playerId}>
                           {idx > 0 && ', '}
                           <PlayerNameWithChurch
+                            playerId={u.playerId}
                             name={liveUnpaired?.name ?? u.name}
                             church={liveUnpaired?.church}
                           />
@@ -1848,6 +1855,7 @@ export function BracketView({
           </button>
           <h2 className="text-[20px] font-semibold text-fg leading-snug flex items-center gap-1.5 min-w-0">
             <span className="truncate">{player.name}</span>
+            {!isPairsGame && <PlayerStatusDot playerId={player.playerId} />}
             {!isPairsGame && (
               <ChurchMarker church={playerById.get(player.playerId)?.church} />
             )}
@@ -1859,6 +1867,7 @@ export function BracketView({
           <div className="min-w-0 space-y-1">
             <p className="text-base font-semibold text-fg break-words">
               <PlayerNameWithChurch
+                playerId={!isPairsGame ? player.playerId : undefined}
                 name={player.name}
                 church={!isPairsGame ? playerById.get(player.playerId)?.church : undefined}
               />
@@ -2078,17 +2087,19 @@ export function BracketView({
                 {divisionMeta ? `Champion · ${divisionMeta.label}` : 'Champion'}
               </p>
               <p className="text-[16px] font-semibold text-fg break-words">
-                <PlayerNameWithChurch
-                  name={bracket.championName}
-                  church={
+                {(() => {
+                  const champId =
                     !isPairsGame && bracket.format !== 'teammatch'
-                      ? (() => {
-                          const champId = getBracketChampionPlayerId(bracket);
-                          return champId ? playerById.get(champId)?.church : undefined;
-                        })()
-                      : undefined
-                  }
-                />
+                      ? getBracketChampionPlayerId(bracket)
+                      : null;
+                  return (
+                    <PlayerNameWithChurch
+                      playerId={champId}
+                      name={bracket.championName}
+                      church={champId ? playerById.get(champId)?.church : undefined}
+                    />
+                  );
+                })()}
               </p>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span
@@ -2143,6 +2154,7 @@ export function BracketView({
                       aria-hidden="true"
                     />
                     <PlayerNameWithChurch
+                      playerId={!isPairsGame ? player.playerId : undefined}
                       name={player.name}
                       church={!isPairsGame ? playerById.get(player.playerId)?.church : undefined}
                       className="text-sm font-medium text-fg break-words"
@@ -2164,6 +2176,7 @@ export function BracketView({
                     aria-hidden="true"
                   />
                   <PlayerNameWithChurch
+                    playerId={!isPairsGame ? player.playerId : undefined}
                     name={player.name}
                     church={!isPairsGame ? playerById.get(player.playerId)?.church : undefined}
                     className="text-sm font-medium text-fg break-words"
@@ -2197,6 +2210,7 @@ export function BracketView({
                       aria-hidden="true"
                     />
                     <PlayerNameWithChurch
+                      playerId={!isPairsGame ? winner.playerId : undefined}
                       name={winner.name}
                       church={!isPairsGame ? playerById.get(winner.playerId)?.church : undefined}
                     />
@@ -2472,6 +2486,7 @@ export function BracketView({
                                   }
                                 />
                                 <PlayerNameWithChurch
+                                  playerId={!isPairsGame ? row.player.playerId : undefined}
                                   name={row.player.name}
                                   church={
                                     !isPairsGame

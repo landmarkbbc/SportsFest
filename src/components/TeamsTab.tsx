@@ -28,7 +28,7 @@ import {
   getDisplayGameBalanceStatus,
   getRegularEntries,
 } from '../utils/balance';
-import { PlayerNameWithChurch } from './PlayerMarkers';
+import { PlayerNameWithChurch, PlayerStatusKey } from './PlayerMarkers';
 import { SportIcon } from './SportIcons';
 import { BalanceBadge } from './TeamBadge';
 
@@ -349,7 +349,11 @@ export function TeamsTab({
                               onClick={() => onSelectPlayer(player)}
                               className="text-left text-sm leading-[1.3] text-fg hover:underline break-words py-[2px] flex-1"
                             >
-                              <PlayerNameWithChurch name={player.name} church={player.church} />
+                              <PlayerNameWithChurch
+                                playerId={player.id}
+                                name={player.name}
+                                church={player.church}
+                              />
                             </button>
                           </li>
                         ))}
@@ -405,7 +409,11 @@ export function TeamsTab({
                                   onClick={() => onSelectPlayer(player)}
                                   className="text-left text-sm leading-[1.3] text-fg hover:underline break-words py-[2px] flex-1"
                                 >
-                                  <PlayerNameWithChurch name={player.name} church={player.church} />
+                                  <PlayerNameWithChurch
+                                    playerId={player.id}
+                                    name={player.name}
+                                    church={player.church}
+                                  />
                                 </button>
                               </li>
                             ))}
@@ -425,6 +433,7 @@ export function TeamsTab({
 
   return (
     <div className="flex flex-col gap-3">
+      <PlayerStatusKey />
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         {isAdmin ? (
@@ -536,7 +545,11 @@ export function TeamsTab({
                           onClick={() => onSelectPlayer(player)}
                           className="text-left text-sm leading-[1.3] text-fg hover:underline break-words py-[2px] flex-1"
                         >
-                          <PlayerNameWithChurch name={player.name} church={player.church} />
+                          <PlayerNameWithChurch
+                            playerId={player.id}
+                            name={player.name}
+                            church={player.church}
+                          />
                         </button>
                       </li>
                     ))}

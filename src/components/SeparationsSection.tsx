@@ -3,7 +3,7 @@ import { AlertTriangle, ChevronDown, Plus, Trash2, UserX } from 'lucide-react';
 import { Player, SeparationPair } from '../types/models';
 import { createId } from '../services/db';
 import { hasSeparationOddCycle } from '../utils/balance';
-import { ChurchMarker } from './PlayerMarkers';
+import { ChurchMarker, PlayerStatusDot } from './PlayerMarkers';
 
 interface SearchablePlayerSelectProps {
   id: string;
@@ -82,6 +82,7 @@ function SearchablePlayerSelect({
         {selected ? (
           <span className="flex items-center gap-1.5 min-w-0 flex-1">
             <span className="truncate text-fg font-medium">{selected.name}</span>
+            <PlayerStatusDot playerId={selected.id} />
             <ChurchMarker church={selected.church} />
             <span className="text-fg-muted shrink-0">· {selected.department}</span>
           </span>
@@ -124,6 +125,7 @@ function SearchablePlayerSelect({
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
                       <span className="truncate">{p.name}</span>
+                      <PlayerStatusDot playerId={p.id} />
                       <ChurchMarker church={p.church} />
                     </span>
                     <span className="text-[11px] text-fg-muted shrink-0">{p.department}</span>

@@ -566,7 +566,11 @@ export function PlayerFormModal({
             <div>
               <p className="text-xs text-fg-muted mb-1">Full Name</p>
               <p className="text-[20px] font-semibold text-fg">
-                <PlayerNameWithChurch name={player.name} church={player.church} />
+                <PlayerNameWithChurch
+                  playerId={player.id}
+                  name={player.name}
+                  church={player.church}
+                />
               </p>
             </div>
 
