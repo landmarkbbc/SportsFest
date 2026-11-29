@@ -4,6 +4,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocFromServer,
   getDocs,
   initializeFirestore,
@@ -1487,6 +1488,29 @@ export async function saveGamePairs(gameId: string, gamePairs: GamePairs): Promi
       throw error;
     }
     handleFirestoreError(error, OperationType.WRITE, `pairs/${gameId}`);
+  }
+}
+
+export async function resetGamePairs(gameId: string): Promise<void> {
+  const pairsRef = doc(db, 'pairs', gameId);
+  const bracketRef = doc(db, 'brackets', gameId);
+  const finalRef = doc(db, 'finals', gameId);
+  try {
+    const [bracketSnap, finalSnap] = await Promise.all([
+      getDoc(bracketRef),
+      getDoc(finalRef),
+    ]);
+    const batch = writeBatch(db);
+    batch.delete(pairsRef);
+    if (bracketSnap.exists()) {
+      batch.delete(bracketRef);
+    }
+    if (finalSnap.exists()) {
+      batch.delete(finalRef);
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `pairs/${gameId}`);
   }
 }
 

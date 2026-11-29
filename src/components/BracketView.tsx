@@ -32,6 +32,7 @@ import {
   pickBracketChampion,
   recordBracketDraw,
   resetBracketScores,
+  resetGamePairs,
   restoreBracketBackup,
   undoBracketMatch,
   undoEliminationDraw,
@@ -429,6 +430,9 @@ export function BracketView({
   const [createOpen, setCreateOpen] = useState(false);
   const [makePairsOpen, setMakePairsOpen] = useState(false);
   const [remakeConfirmOpen, setRemakeConfirmOpen] = useState(false);
+  const [resetPairsConfirmOpen, setResetPairsConfirmOpen] = useState(false);
+  const [resetPairsCountdown, setResetPairsCountdown] = useState(0);
+  const [resettingPairs, setResettingPairs] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
 
@@ -499,6 +503,14 @@ export function BracketView({
     }, 1000);
     return () => window.clearTimeout(timer);
   }, [resetScoresConfirm, resetScoresCountdown]);
+
+  useEffect(() => {
+    if (!resetPairsConfirmOpen || resetPairsCountdown <= 0) return;
+    const timer = window.setTimeout(() => {
+      setResetPairsCountdown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [resetPairsConfirmOpen, resetPairsCountdown]);
 
   useEffect(() => {
     const currentStatus = bracket?.status ?? null;
@@ -828,20 +840,34 @@ export function BracketView({
               </span>
             )}
           </div>
-          {isAdmin &&
-            (!bracket ? (
+          {isAdmin && (
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
+              {!bracket ? (
+                <button
+                  type="button"
+                  onClick={() => setRemakeConfirmOpen(true)}
+                  className="min-h-[36px] px-3 py-1 rounded-xl border border-edge bg-transparent hover:bg-nested text-xs font-medium text-fg transition-colors duration-150 shrink-0"
+                >
+                  Re-make pairs
+                </button>
+              ) : (
+                <span className="text-xs text-fg-muted">
+                  Reset the bracket first to change pairs
+                </span>
+              )}
               <button
                 type="button"
-                onClick={() => setRemakeConfirmOpen(true)}
-                className="min-h-[36px] px-3 py-1 rounded-xl border border-edge bg-transparent hover:bg-nested text-xs font-medium text-fg transition-colors duration-150 shrink-0"
+                onClick={() => {
+                  setResetPairsCountdown(bracket ? 3 : 0);
+                  setResetPairsConfirmOpen(true);
+                }}
+                className="min-h-[36px] px-3 py-1 rounded-xl border border-edge bg-transparent hover:bg-nested text-xs font-medium text-fg inline-flex items-center gap-1.5 transition-colors duration-150 shrink-0"
               >
-                Re-make pairs
+                <RotateCcw size={14} />
+                <span>Reset pairs</span>
               </button>
-            ) : (
-              <span className="text-xs text-fg-muted">
-                Reset the bracket first to change pairs
-              </span>
-            ))}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -986,6 +1012,77 @@ export function BracketView({
                 className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-primary text-primary-fg text-sm font-medium hover:bg-primary-hover transition-colors duration-150"
               >
                 Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {resetPairsConfirmOpen && gamePairs && (
+        <div
+          className="fixed inset-0 z-50 bg-overlay flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-pairs-title"
+        >
+          <div className="bg-surface w-full sm:max-w-sm rounded-t-2xl sm:rounded-xl border border-edge p-6 shadow-xl space-y-5 pb-safe">
+            <div>
+              <h2
+                id="reset-pairs-title"
+                className="text-[16px] font-semibold text-fg"
+              >
+                {bracket ? 'Reset pairs and bracket?' : 'Reset pairs?'}
+              </h2>
+              <p className="text-sm text-fg-muted mt-1">
+                {bracket
+                  ? 'A bracket exists for this game. Resetting pairs also deletes the bracket and all its results and points. Teams do not change.'
+                  : 'Everyone will be separated again. Teams do not change.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                disabled={resettingPairs}
+                onClick={() => setResetPairsConfirmOpen(false)}
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl border border-edge bg-transparent text-sm font-medium text-fg hover:bg-nested transition-colors duration-150 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={
+                  resettingPairs || (Boolean(bracket) && resetPairsCountdown > 0)
+                }
+                onClick={() => {
+                  if (resettingPairs || (Boolean(bracket) && resetPairsCountdown > 0)) {
+                    return;
+                  }
+                  setResettingPairs(true);
+                  void resetGamePairs(game.id)
+                    .then(() => {
+                      setResetPairsConfirmOpen(false);
+                      setSelectedPlayerId(null);
+                      onShowToast('success', 'Pairs reset');
+                    })
+                    .catch((err) => {
+                      onShowToast(
+                        'error',
+                        err instanceof Error ? err.message : 'Failed to reset pairs.'
+                      );
+                    })
+                    .finally(() => {
+                      setResettingPairs(false);
+                    });
+                }}
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-red-tint border border-red-edge text-red-light text-sm font-medium hover:bg-red-team/25 transition-colors duration-150 disabled:opacity-50"
+              >
+                {resettingPairs
+                  ? 'Resetting...'
+                  : bracket
+                    ? resetPairsCountdown > 0
+                      ? `Reset pairs and bracket (${resetPairsCountdown})`
+                      : 'Reset pairs and bracket'
+                    : 'Reset pairs'}
               </button>
             </div>
           </div>
