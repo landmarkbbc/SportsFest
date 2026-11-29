@@ -10,7 +10,7 @@ const STATUS_META: Record<
 > = {
   active: { color: '#22C55E', label: 'Active - playing an official game' },
   waiting: { color: '#F59E0B', label: 'Waiting for a bracket' },
-  idle: { color: '#F8FAFC', label: 'Idle - main game finished', ring: true },
+  idle: { color: '#F8FAFC', label: 'Idle - not playing an official game right now', ring: true },
 };
 
 const CHURCH_HUES: ReadonlyArray<{ bg: string; color: string }> = [

@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
   Bracket,
   Game,
@@ -9,6 +9,8 @@ import {
 } from '../types/models';
 import { getEffectiveLevel } from '../utils/balance';
 import { getBracketBaseKey, getBracketDocId } from '../utils/bracket';
+
+export const STATUS_AFTERNOON_START = '12:00';
 
 export type PlayerActivityStatus = 'active' | 'waiting' | 'idle' | 'none';
 
@@ -23,13 +25,41 @@ interface IndexedBracket {
   hasUndecidedIds: Set<string>;
   teamsInMatch: Set<TeamId>;
   teamMatchUndecided: boolean;
+  hasDecidedOrDraw: boolean;
 }
+
+function getManilaNowSeconds(): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila',
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(new Date());
+  const getNum = (type: string) =>
+    Number(parts.find((p) => p.type === type)?.value ?? '0');
+  const hour = getNum('hour') % 24;
+  const minute = getNum('minute');
+  const second = getNum('second');
+  return hour * 3600 + minute * 60 + second;
+}
+
+function parseTimeToSeconds(hhmm: string): number {
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return 0;
+  return h * 3600 + m * 60;
+}
+
+const AFTERNOON_CUTOFF_SECONDS = parseTimeToSeconds(STATUS_AFTERNOON_START);
 
 export function computePlayerStatusMap(
   players: readonly Player[],
   games: readonly Game[],
   bracketsByGameId: ReadonlyMap<string, Bracket>,
-  pairsByGameId: ReadonlyMap<string, GamePairs>
+  pairsByGameId: ReadonlyMap<string, GamePairs>,
+  afternoonStarted: boolean = getManilaNowSeconds() >= AFTERNOON_CUTOFF_SECONDS
 ): Map<string, PlayerActivityStatus> {
   const gameById = new Map(games.map((g) => [g.id, g]));
 
@@ -71,10 +101,15 @@ export function computePlayerStatusMap(
     const hasUndecidedIds = new Set<string>();
     const teamsInMatch = new Set<TeamId>();
     let teamMatchUndecided = false;
+    let hasDecidedOrDraw = false;
 
     for (const m of bracket.matches) {
       if (m.a?.playerId) participantIds.add(m.a.playerId);
       if (m.b?.playerId) participantIds.add(m.b.playerId);
+
+      if (!m.bye && (m.winner !== null || (m.drawCount ?? 0) > 0)) {
+        hasDecidedOrDraw = true;
+      }
 
       if (bracket.format === 'teammatch') {
         if (m.a?.team) teamsInMatch.add(m.a.team);
@@ -102,6 +137,7 @@ export function computePlayerStatusMap(
       hasUndecidedIds,
       teamsInMatch,
       teamMatchUndecided,
+      hasDecidedOrDraw,
     };
     indexedByDocId.set(docId, info);
 
@@ -126,6 +162,12 @@ export function computePlayerStatusMap(
     game: Game,
     info: IndexedBracket | undefined
   ): TrackedState {
+    if (game.session === 'afternoon' && !afternoonStarted) {
+      if (!info || !info.hasDecidedOrDraw) {
+        return 'done';
+      }
+    }
+
     if (!info) return 'waiting';
     const { bracket } = info;
     if (bracket.format === 'teammatch') {
@@ -221,9 +263,49 @@ export function usePlayerStatuses(
   bracketsByGameId: ReadonlyMap<string, Bracket>,
   pairsByGameId: ReadonlyMap<string, GamePairs>
 ): Map<string, PlayerActivityStatus> {
+  const [afternoonStarted, setAfternoonStarted] = useState<boolean>(
+    () => getManilaNowSeconds() >= AFTERNOON_CUTOFF_SECONDS
+  );
+
+  useEffect(() => {
+    let exactTimerId: number | undefined;
+
+    const syncCutoff = () => {
+      const nowSec = getManilaNowSeconds();
+      const passed = nowSec >= AFTERNOON_CUTOFF_SECONDS;
+      setAfternoonStarted((prev) => (prev === passed ? prev : passed));
+
+      if (exactTimerId !== undefined) {
+        window.clearTimeout(exactTimerId);
+        exactTimerId = undefined;
+      }
+      if (!passed) {
+        const msUntilCutoff = Math.max(50, (AFTERNOON_CUTOFF_SECONDS - nowSec) * 1000 + 50);
+        exactTimerId = window.setTimeout(syncCutoff, msUntilCutoff);
+      }
+    };
+
+    syncCutoff();
+    const intervalId = window.setInterval(syncCutoff, 30_000);
+
+    return () => {
+      window.clearInterval(intervalId);
+      if (exactTimerId !== undefined) {
+        window.clearTimeout(exactTimerId);
+      }
+    };
+  }, []);
+
   return useMemo(
-    () => computePlayerStatusMap(players, games, bracketsByGameId, pairsByGameId),
-    [players, games, bracketsByGameId, pairsByGameId]
+    () =>
+      computePlayerStatusMap(
+        players,
+        games,
+        bracketsByGameId,
+        pairsByGameId,
+        afternoonStarted
+      ),
+    [players, games, bracketsByGameId, pairsByGameId, afternoonStarted]
   );
 }
 
